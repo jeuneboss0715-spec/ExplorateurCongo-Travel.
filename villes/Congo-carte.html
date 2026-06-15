@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte interactive du Congo</title>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --text-color: #2c3e50;
+            --text-muted: #7f8c8d;
+            --light-bg: #f4f7f6;
+            --card-bg: #ffffff;
+            --primary-color: #009543;
+            --secondary-color: #fbdd09;
+            --accent-color: #dc241f;
+            --navbar-bg: rgba(255, 255, 255, 0.95);
+            --border-color: #e9ecef;
+            --shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #121212;
+            --text-color: #f5f6fa;
+            --text-muted: #a0a0a0;
+            --light-bg: #1e1e1e;
+            --card-bg: #1a1a1a;
+            --navbar-bg: rgba(18, 18, 18, 0.95);
+            --border-color: #333333;
+            --shadow: 0 10px 30px rgba(0,0,0,0.3);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; transition: background-color 0.3s ease, color 0.3s ease; }
+
+        body {
+            font-family: 'Poppins', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding-top: 75px;
+        }
+
+        .navbar {
+            position: fixed; top: 0; left: 0; width: 100%;
+            padding: 15px 5%; background-color: var(--navbar-bg);
+            display: flex; justify-content: space-between; align-items: center;
+            backdrop-filter: blur(10px); z-index: 1100;
+            border-bottom: 1px solid var(--border-color); box-shadow: var(--shadow);
+        }
+        .header-left {
+            display: flex; align-items: center; gap: 12px;
+        }
+        .back-btn {
+            display: inline-flex; align-items: center; gap: 8px;
+            padding: 8px 12px; border: 1px solid rgba(0,149,67,0.18);
+            border-radius: 999px; background: linear-gradient(135deg, var(--card-bg), rgba(0,149,67,0.03));
+            color: var(--text-color); text-decoration: none; box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+            font-weight: 600; font-size: 0.9rem;
+        }
+        .back-btn:hover {
+            color: var(--primary-color);
+            transform: translateY(-1px);
+            box-shadow: 0 10px 20px rgba(0,149,67,0.12);
+        }
+        .logo { font-size: 1.4rem; font-weight: 700; color: var(--text-color); text-decoration: none; }
+        .logo span { color: var(--primary-color); }
+        .text-primary { color: var(--primary-color); margin-right: 5px; }
+        .nav-links a { color: var(--text-color); text-decoration: none; margin-left: 20px; font-weight: 600; font-size: 0.95rem; }
+        .nav-links a:hover { color: var(--primary-color); }
+
+        .theme-switch-wrapper { display: flex; align-items: center; }
+        .theme-switch {
+            display: inline-block;
+            height: 32px;
+            position: relative;
+            width: 62px;
+            cursor: pointer;
+        }
+        .theme-switch:hover { transform: scale(1.04); }
+        .theme-switch input { display:none; }
+        .slider {
+            background: linear-gradient(90deg, #ffd166 0%, #f4f7f6 100%);
+            border: 1px solid var(--border-color);
+            bottom: 0; cursor: pointer; left: 0; position: absolute; right: 0; top: 0;
+            transition: .4s; display: flex; justify-content: space-between; align-items: center; padding: 0 7px; border-radius: 34px;
+            box-shadow: inset 0 1px 3px rgba(0,0,0,0.15);
+        }
+        .slider .fas { color: #fca311; font-size: 12px; }
+        .slider:before {
+            background-color: white; bottom: 3px; content: ""; height: 24px; left: 4px;
+            position: absolute; transition: .4s; width: 24px; border-radius: 50%; z-index: 5;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.2);
+        }
+        input:checked + .slider { background: linear-gradient(90deg, var(--primary-color) 0%, #2ecc71 100%); }
+        input:checked + .slider:before { transform: translateX(28px); }
+
+        .hero-map-section {
+            position: relative;
+            height: calc(100vh - 75px);
+            min-height: calc(100vh - 75px);
+            width: 100%;
+            background-color: var(--light-bg);
+            border-bottom: 1px solid var(--border-color);
+        }
+        #map { height: 100%; width: 100%; z-index: 10; }
+        .search-container {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%); z-index: 500;
+            width: 90%; max-width: 450px; background: var(--card-bg); padding: 10px;
+            border-radius: 24px; box-shadow: 0 4px 20px rgba(0,0,0,0.25); display: flex; flex-direction: column;
+            border: 1px solid var(--border-color);
+        }
+        .search-input-wrapper { display: flex; align-items: center; width: 100%; }
+        .search-container input { width: 100%; border: none; padding: 10px 15px; font-family: 'Poppins', sans-serif; font-size: 14px; outline: none; background: transparent; color: var(--text-color); }
+        .search-container i { color: var(--text-muted); margin-right: 15px; font-size: 18px; }
+        .search-results {
+            display: none; margin-top: 8px; border-top: 1px solid var(--border-color); overflow: hidden; border-radius: 12px;
+            background: var(--card-bg);
+        }
+        .search-results.show { display: block; }
+        .search-results button {
+            width: 100%; border: none; background: transparent; padding: 10px 12px; text-align: left; font-family: 'Poppins', sans-serif;
+            font-size: 13px; color: var(--text-color); cursor: pointer; transition: all 0.2s ease;
+        }
+        .search-results button:hover, .search-results button:focus {
+            background: var(--light-bg); color: var(--primary-color); outline: none; transform: translateX(2px);
+        }
+        .search-bridge {
+            margin-top: 8px; display: flex; justify-content: flex-end; align-items: center;
+        }
+        .search-bridge button {
+            display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+            border: none; border-radius: 999px; background: linear-gradient(135deg, var(--primary-color), #00a85a); color: white; padding: 8px 12px; font-size: 12px; font-weight: 700; cursor: pointer; box-shadow: 0 6px 16px rgba(0,0,0,0.15); min-height: 34px;
+        }
+        .search-bridge button:hover { transform: translateY(-1px); }
+
+        .container { max-width: 1200px; margin: 0 auto; padding: 40px 20px; }
+        .info-display-box {
+            background: var(--card-bg); border-radius: 16px; padding: 30px; box-shadow: var(--shadow);
+            border: 2px solid var(--primary-color); margin-top: -60px; position: relative; z-index: 100; animation: fadeIn 0.5s ease;
+        }
+        .info-header { display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--border-color); padding-bottom: 15px; margin-bottom: 15px; }
+        .info-title { font-size: 1.8rem; font-weight: 700; color: var(--text-color); }
+        .info-tag { padding: 5px 15px; border-radius: 20px; font-size: 12px; font-weight: 700; text-transform: uppercase; }
+        .tag-ville { background: rgba(0, 149, 67, 0.1); color: var(--primary-color); }
+        .tag-nature { background: rgba(220, 36, 31, 0.1); color: var(--accent-color); }
+        .info-body p { font-size: 1rem; color: var(--text-color); margin-bottom: 15px; }
+        .details-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
+        .detail-item { background: var(--light-bg); padding: 12px; border-radius: 8px; font-size: 14px; }
+        .detail-item strong { color: var(--primary-color); }
+
+        footer { text-align: center; padding: 40px; background-color: var(--light-bg); border-top: 1px solid var(--border-color); color: var(--text-muted); font-size: 0.9rem; margin-top: 60px; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        .leaflet-tooltip { font-family: 'Poppins', sans-serif; font-size: 12px; border-radius: 6px; padding: 4px 8px; box-shadow: 0 2px 10px rgba(0,0,0,0.15); }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="header-left">
+            <a href="Congo-carte.html" class="logo"><i class="fa-solid fa-map-location-dot text-primary"></i>Congo<span>Map</span></a>
+            <a href="index.html" class="back-btn" aria-label="Retour à l'accueil"><i class="fa-solid fa-arrow-left"></i> Retour</a>
+        </div>
+        <nav class="nav-links">
+            <a href="Congo-carte.html">Carte interactive</a>
+            <a href="Congo-index-lieux.html">Index des lieux</a>
+        </nav>
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox">
+                <input type="checkbox" id="checkbox" />
+                <div class="slider">
+                    <i class="fas fa-sun"></i>
+                    <i class="fas fa-moon"></i>
+                </div>
+            </label>
+        </div>
+    </header>
+
+    <section id="map-zone" class="hero-map-section">
+        <div class="search-container">
+            <div class="search-input-wrapper">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <input type="text" id="search-input" placeholder="Chercher une ville, une forêt, un parc..." autocomplete="off" oninput="searchLocation()">
+            </div>
+            <div id="search-results" class="search-results"></div>
+            <div class="search-bridge" id="search-bridge" style="display:none;">
+                <button type="button" id="go-to-index-btn">Entrée pour plus d'informations</button>
+            </div>
+        </div>
+        <div id="map"></div>
+    </section>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        const congoData = [
+            { id: "brazza", name: "Brazzaville", type: "ville", dept: "Brazzaville", lat: -4.2661, lng: 15.2832, activity: "Politique, Culture, Histoire", desc: "Capitale politique surnommée 'Brazza la Verte'. Située au bord du majestueux fleuve Congo, face à Kinshasa. Elle abrite la Basilique Sainte-Anne et les célèbres Rapides du Fleuve." },
+            { id: "pnte-noire", name: "Pointe-Noire", type: "ville", dept: "Kouilou", lat: -4.7774, lng: 11.8505, activity: "Économie, Énergie, Plages", desc: "Capitale économique du pays. Cité océane majeure bordée par l'Atlantique, célèbre pour sa Côte Sauvage, ses plages de la Pointe-Indienne et son activité portuaire." },
+            { id: "dolisie", name: "Dolisie (Loubomo)", type: "ville", dept: "Niari", lat: -4.2028, lng: 12.6744, activity: "Commerce, Transport, Rail", desc: "Troisième ville du pays et carrefour ferroviaire stratégique reliant l'océan à l'intérieur des terres à travers la riche vallée du Niari." },
+            { id: "nkayi", name: "Nkayi", type: "ville", dept: "Bouenza", lat: -4.1814, lng: 13.2847, activity: "Agriculture, Industrie Sucrière", desc: "Grand centre de production agro-industriel du Congo, réputé historiquement pour ses cultures intensives de canne à sucre." },
+            { id: "ouesso", name: "Ouesso", type: "ville", dept: "Sangha", lat: 1.6136, lng: 16.0517, activity: "Exploitation forestière, Écotourisme", desc: "Ville portuaire du Nord située sur la rivière Sangha, servant de passerelle majeure vers les grandes expéditions de la forêt équatoriale." },
+            { id: "owando", name: "Owando", type: "ville", dept: "Cuvette", lat: -0.4819, lng: 15.8986, activity: "Commerce, Administration", desc: "Chef-lieu de la Cuvette, ville historique au centre du pays, bâtie sur la rivière Kouyou, riche en traditions locales." },
+            { id: "impfondo", name: "Impfondo", type: "ville", dept: "Likouala", lat: 1.6238, lng: 18.0617, activity: "Pêche, Échanges fluviaux", desc: "Située à l'extrême Nord-Est au bord du fleuve Oubangui, au cœur d'une des zones forestières et marécageuses les plus denses d'Afrique." },
+            { id: "madingou", name: "Madingou", type: "ville", dept: "Bouenza", lat: -4.1536, lng: 13.5642, activity: "Administration, Artisanat", desc: "Chef-lieu du département de la Bouenza, au cœur d'une zone agricole dynamique." },
+            { id: "kinkala", name: "Kinkala", type: "ville", dept: "Pool", lat: -4.3614, lng: 14.7644, activity: "Maraîchage, Culture vivrière", desc: "Proche de la capitale, c'est le pôle d'approvisionnement agricole majeur pour la région méridionale." },
+            { id: "djambala", name: "Djambala", type: "ville", dept: "Plateaux", lat: -2.5447, lng: 14.7533, activity: "Agriculture, Tourisme de plateau", desc: "Perchée sur les plateaux Batéké, offrant un climat frais unique et des paysages de savanes vallonnées." },
+            { id: "ewo", name: "Ewo", type: "ville", dept: "Cuvette-Ouest", lat: -0.8725, lng: 14.8206, activity: "Administration locale", desc: "Chef-lieu de la Cuvette-Ouest, carrefour en pleine modernisation au cœur des collines forestières." },
+            { id: "odzala", name: "Parc National d'Odzala-Kokoua", type: "nature", dept: "Sangha / Cuvette-Ouest", lat: 0.8122, lng: 14.9414, activity: "Observation des Gorilles, Écotourisme", desc: "L'une des réserves écologiques les plus anciennes et prestigieuses d'Afrique. Sanctuaire des gorilles des plaines de l'Ouest et des éléphants de forêt." },
+            { id: "diosso", name: "Gorges de Diosso", type: "nature", dept: "Kouilou", lat: -4.6312, lng: 11.8489, activity: "Randonnée, Paysages", desc: "Falaises spectaculaires de latérite rouge sculptées par l'érosion, plongeant directement au milieu d'une forêt tropicale dense près de l'océan." },
+            { id: "conkouati", name: "Parc National de Conkouati-Douli", type: "nature", dept: "Kouilou", lat: -3.9166, lng: 11.2500, activity: "Protection des Tortues, Safari Marin", desc: "Le parc le plus diversifié du pays, s'étendant des plages de l'Atlantique jusqu'aux montagnes forestières du Mayombe." },
+            { id: "nouabale", name: "Parc National de Nouabalé-Ndoki", type: "nature", dept: "Likouala / Sangha", lat: 2.4542, lng: 16.6347, activity: "Recherche scientifique, Faune vierge", desc: "Forêt primaire totalement intacte, classée au patrimoine mondial de l'UNESCO. Zone d'étude privilégiée pour la biodiversité africaine." }
+        ];
+
+        const riverPoints = [
+            { id: 'river-congo', name: 'Fleuve Congo', type: 'river', lat: -4.3000, lng: 15.2200, desc: 'Le principal axe fluvial du pays, riche en rapides et en navigation.' },
+            { id: 'river-oubangui', name: 'Fleuve Oubangui', type: 'river', lat: 1.6238, lng: 18.0617, desc: 'Grande rivière du nord-est, essentielle pour les échanges fluviaux.' },
+            { id: 'river-sangha', name: 'Rivière Sangha', type: 'river', lat: 1.6136, lng: 16.0517, desc: 'Rivière forestière stratégique au cœur de la région de la Sangha.' },
+            { id: 'river-kouyou', name: 'Rivière Kouyou', type: 'river', lat: -0.4819, lng: 15.8986, desc: 'Cours d’eau majeur de la Cuvette et du centre du pays.' },
+            { id: 'river-niari', name: 'Rivière Niari', type: 'river', lat: -4.2028, lng: 12.6744, desc: 'Rivière importante du bassin industriel du sud du Congo.' }
+        ];
+
+        const waterPoints = [
+            { id: "river-congo", name: "Fleuve Congo", type: "river", dept: "National", lat: -4.3000, lng: 15.2200, activity: "Navigation, pêche, transport", desc: "Le principal axe fluvial du Congo, célèbre pour son débit immense et ses rapides majestueux.", length: "4 700 km", basin: "3,7 millions de km²", role: "Voie de transport et source majeure d’hydroélectricité" },
+            { id: "river-oubangui", name: "Fleuve Oubangui", type: "river", dept: "Nord-Est", lat: 1.6238, lng: 18.0617, activity: "Échanges fluviaux, pêche", desc: "Grande rivière du nord-est, essentielle aux circulations fluviales et au commerce régional.", length: "2 200 km", basin: "520 000 km²", role: "Axe de circulation et d’approvisionnement" },
+            { id: "river-sangha", name: "Rivière Sangha", type: "river", dept: "Sangha", lat: 1.6136, lng: 16.0517, activity: "Écotourisme, navigation locale", desc: "Rivière forestière stratégique au cœur des écosystèmes de la région de la Sangha.", length: "720 km", basin: "175 000 km²", role: "Liens naturels entre les forêts et les villages" },
+            { id: "river-kouyou", name: "Rivière Kouyou", type: "river", dept: "Cuvette", lat: -0.4819, lng: 15.8986, activity: "Navigation locale, pêche", desc: "Cours d’eau majeur du centre du pays, au cœur de la région de la Cuvette.", length: "600 km", basin: "90 000 km²", role: "Réseau de vie et de circulation locale" },
+            { id: "river-niari", name: "Rivière Niari", type: "river", dept: "Niari", lat: -4.2028, lng: 12.6744, activity: "Transport, industrie", desc: "Rivière importante du bassin du sud, liée à l’activité économique et au corridor de transit.", length: "300 km", basin: "25 000 km²", role: "Support économique et logistique" },
+            { id: "beach-pointe-indienne", name: "Plage de la Pointe-Indienne", type: "beach", dept: "Kouilou", lat: -4.7774, lng: 11.8505, activity: "Tourisme, détente", desc: "Littoral célèbre au sud du pays, apprécié pour ses eaux calmes et son cadre naturel.", length: "2 km", access: "Accès côtier facile", role: "Site de détente et de tourisme" },
+            { id: "beach-loandjili", name: "Plage de Loandjili", type: "beach", dept: "Kouilou", lat: -4.7600, lng: 11.8600, activity: "Balnéaire, loisirs", desc: "Plage de la région de Pointe-Noire, reconnue pour son environnement maritime et son accessibilité.", length: "1,5 km", access: "Accès urbain", role: "Lieu de loisirs et de détente" }
+        ];
+
+        const forestPoints = [
+            { id: "forest-mayombe", name: "Forêt du Mayombe", type: "forest", dept: "Kouilou / Niari", lat: -4.7010, lng: 12.2500, activity: "Conservation, écotourisme, recherche", desc: "Forêt tropicale humide du sud-ouest, riche en biodiversité et en paysages de transition entre littoral et intérieur.", density: "Très dense", location: "Sud-ouest du Congo, entre le littoral et la vallée du Niari", biodiversity: "Élevée", role: "Réservoir de biodiversité et de ressources forestières" },
+            { id: "forest-sangha", name: "Forêt de la Sangha", type: "forest", dept: "Sangha", lat: 1.7500, lng: 16.1000, activity: "Conservation, écotourisme", desc: "Forêt équatoriale au cœur du bassin du Congo, très riche en faune et en essences rares.", density: "Dense", location: "Région de la Sangha, au nord du pays", biodiversity: "Très élevée", role: "Corridor écologique majeur" },
+            { id: "forest-cuvette", name: "Forêt de la Cuvette", type: "forest", dept: "Cuvette", lat: -0.0500, lng: 15.3500, activity: "Conservation, exploitation durable", desc: "Forêt de transition au centre du pays, étroitement liée aux cours d’eau et aux communautés locales.", density: "Moyenne à dense", location: "Centre du Congo, autour de la Cuvette", biodiversity: "Moyenne à élevée", role: "Écosystème de transition et de vie locale" },
+            { id: "forest-likouala", name: "Forêt de l’Likouala", type: "forest", dept: "Likouala", lat: 1.6500, lng: 17.5000, activity: "Biodiversité, recherche", desc: "Forêt marécageuse et tropicale du nord-est, essentielle pour la protection des milieux humides.", density: "Dense", location: "Nord-est du Congo, dans la région de l’Likouala", biodiversity: "Élevée", role: "Protection des zones humides et de la faune sauvage" }
+        ];
+
+        const map = L.map('map', {
+            zoomControl: false,
+            dragging: false,
+            touchZoom: false,
+            scrollWheelZoom: false,
+            doubleClickZoom: false,
+            boxZoom: false,
+            keyboard: false,
+            tap: false,
+            zoomSnap: 0,
+            zoomDelta: 0
+        }).setView([-1.5, 15.5], 6);
+        let markers = {};
+        const satelliteLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+            attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EBP, and the GIS User Community',
+            maxZoom: 18
+        }).addTo(map);
+
+        const labelsLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}.png', {
+            attribution: '&copy; CartoDB', pane: 'shadowPane'
+        }).addTo(map);
+
+        L.control.zoom({ position: 'bottomright' }).addTo(map);
+
+        function addMapMarkers() {
+            for (let id in markers) { map.removeLayer(markers[id]); }
+            markers = {};
+
+            const allPlaces = [...congoData, ...waterPoints, ...forestPoints];
+
+            allPlaces.forEach(place => {
+                if (place.type === 'river') {
+                    const riverMarker = L.circleMarker([place.lat, place.lng], {
+                        radius: 6,
+                        color: '#2563eb',
+                        fillColor: '#2563eb',
+                        fillOpacity: 0.95,
+                        weight: 2
+                    }).addTo(map);
+                    riverMarker.bindTooltip(`<strong>${place.name}</strong>`, { direction: 'top', offset: [0, -8] });
+                    riverMarker.on('click', () => displayLocationInfo(place));
+                    markers[place.id] = riverMarker;
+                } else if (place.type === 'beach') {
+                    const beachMarker = L.circleMarker([place.lat, place.lng], {
+                        radius: 6,
+                        color: '#0f766e',
+                        fillColor: '#2dd4bf',
+                        fillOpacity: 0.95,
+                        weight: 2
+                    }).addTo(map);
+                    beachMarker.bindTooltip(`<strong>${place.name}</strong>`, { direction: 'top', offset: [0, -8] });
+                    beachMarker.on('click', () => displayLocationInfo(place));
+                    markers[place.id] = beachMarker;
+                } else if (place.type === 'forest') {
+                    const forestMarker = L.circleMarker([place.lat, place.lng], {
+                        radius: 7,
+                        color: '#166534',
+                        fillColor: '#22c55e',
+                        fillOpacity: 0.95,
+                        weight: 2
+                    }).addTo(map);
+                    forestMarker.bindTooltip(`<strong>${place.name}</strong>`, { direction: 'top', offset: [0, -8] });
+                    forestMarker.on('click', () => displayLocationInfo(place));
+                    markers[place.id] = forestMarker;
+                } else {
+                    const markerColor = place.type === 'ville' ? '#00FF66' : '#FF3333';
+                    const iconHtml = `<div style="background-color: ${markerColor}; width: 16px; height: 16px; border-radius: 50%; border: 2px solid white; box-shadow: 0 0 10px rgba(0,0,0,0.8);"></div>`;
+                    const customIcon = L.divIcon({ html: iconHtml, className: 'custom-marker', iconSize: [16, 16], iconAnchor: [8, 8] });
+                    const marker = L.marker([place.lat, place.lng], { icon: customIcon }).addTo(map);
+                    marker.bindTooltip(`<strong>${place.name}</strong>`, { direction: 'top', offset: [0, -8] });
+                    marker.on('click', () => displayLocationInfo(place));
+                    markers[place.id] = marker;
+                }
+            });
+        }
+
+        function displayLocationInfo(place) {
+            map.setView([place.lat, place.lng], 10, { animate: true, duration: 1.2 });
+
+            const marker = markers[place.id];
+            if (marker) {
+                marker.openTooltip();
+                setTimeout(() => marker.closeTooltip(), 1400);
+            }
+        }
+
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+        const searchBridge = document.getElementById('search-bridge');
+        const goToIndexBtn = document.getElementById('go-to-index-btn');
+        const urlParams = new URLSearchParams(window.location.search);
+        const initialPlaceId = urlParams.get('place');
+        let selectedPlace = null;
+
+        function hideSearchResults() {
+            searchResults.innerHTML = '';
+            searchResults.classList.remove('show');
+        }
+
+        function showBridge(place) {
+            selectedPlace = place;
+            if (place) {
+                searchBridge.style.display = 'flex';
+                searchBridge.style.visibility = 'visible';
+                searchBridge.style.opacity = '1';
+                searchBridge.style.pointerEvents = 'auto';
+                goToIndexBtn.textContent = `Entrée pour ${place.name}`;
+            } else {
+                searchBridge.style.display = 'none';
+                searchBridge.style.visibility = 'hidden';
+                searchBridge.style.opacity = '0';
+                searchBridge.style.pointerEvents = 'none';
+            }
+        }
+
+        function selectSearchResult(place) {
+            searchInput.value = place.name;
+            hideSearchResults();
+            displayLocationInfo(place);
+            showBridge(place);
+        }
+
+        function searchLocation() {
+            const query = searchInput.value.toLowerCase().trim();
+            if (!query) {
+                hideSearchResults();
+                showBridge(null);
+                return;
+            }
+
+            const allSearchPlaces = [...congoData, ...waterPoints, ...forestPoints];
+            const matches = allSearchPlaces.filter(place => {
+                const searchableText = [place.name, place.dept, place.desc, place.activity, place.role, place.access, place.length, place.basin].join(' ').toLowerCase();
+                return searchableText.includes(query);
+            });
+
+            if (!matches.length) {
+                hideSearchResults();
+                return;
+            }
+
+            searchResults.innerHTML = '';
+            matches.slice(0, 5).forEach(place => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = place.name;
+                button.addEventListener('click', () => selectSearchResult(place));
+                searchResults.appendChild(button);
+            });
+            searchResults.classList.add('show');
+
+            const firstMatch = matches[0];
+            if (firstMatch) {
+                displayLocationInfo(firstMatch);
+                showBridge(firstMatch);
+            }
+        }
+
+        goToIndexBtn.addEventListener('click', () => {
+            if (selectedPlace) {
+                const params = new URLSearchParams({ place: selectedPlace.id });
+                window.location.href = `Congo-index-lieux.html?${params.toString()}`;
+            }
+        });
+
+        searchInput.addEventListener('keydown', (event) => {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                if (selectedPlace) {
+                    goToIndexBtn.click();
+                } else {
+                    const firstButton = searchResults.querySelector('button');
+                    if (firstButton) {
+                        firstButton.click();
+                    }
+                }
+            }
+        });
+
+        const checkbox = document.getElementById('checkbox');
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        if (currentTheme === 'dark') {
+            document.body.setAttribute('data-theme', 'dark');
+            checkbox.checked = true;
+        }
+        checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+                document.body.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.body.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+
+        window.onload = () => {
+            addMapMarkers();
+            const initialPlace = [...congoData, ...waterPoints, ...forestPoints].find(place => place.id === initialPlaceId);
+            if (initialPlace) {
+                searchInput.value = initialPlace.name;
+                displayLocationInfo(initialPlace);
+                showBridge(initialPlace);
+            }
+            searchInput.focus();
+        };
+    </script>
+</body>
+</html>

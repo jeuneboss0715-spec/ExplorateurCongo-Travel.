@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorateur Congo Travel</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #f5f8f6;
+            --text-color: #13322b;
+            --text-muted: #5d726b;
+            --card-bg: rgba(255,255,255,0.9);
+            --primary-color: #009543;
+            --secondary-color: #fbdd09;
+            --accent-color: #dc241f;
+            --border-color: rgba(19,50,43,0.12);
+            --shadow: 0 20px 45px rgba(0,0,0,0.12);
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f1714;
+            --text-color: #f3f7f5;
+            --text-muted: #94a39d;
+            --card-bg: rgba(16,28,24,0.92);
+            --border-color: rgba(255,255,255,0.12);
+            --shadow: 0 20px 45px rgba(0,0,0,0.35);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: linear-gradient(135deg, #f6fbf7 0%, #eef7f2 50%, #f8f3dc 100%);
+            color: var(--text-color);
+            min-height: 100vh;
+        }
+
+        [data-theme="dark"] body { background: linear-gradient(135deg, #09110f 0%, #15231f 50%, #11160f 100%); }
+
+        .navbar {
+            position: sticky; top: 0; z-index: 1000; width: 100%;
+            padding: 16px 5%; display: flex; justify-content: space-between; align-items: center;
+            background: rgba(255,255,255,0.8); backdrop-filter: blur(14px); border-bottom: 1px solid var(--border-color);
+        }
+        [data-theme="dark"] .navbar { background: rgba(10,16,15,0.8); }
+        .logo { font-size: 1.25rem; font-weight: 700; color: var(--text-color); text-decoration: none; }
+        .logo span { color: var(--primary-color); }
+        .nav-links a { color: var(--text-color); text-decoration: none; margin-left: 18px; font-weight: 600; }
+        .nav-links a:hover { color: var(--primary-color); }
+
+        .theme-switch-wrapper { display: flex; align-items: center; }
+        .theme-switch { display: inline-block; height: 30px; position: relative; width: 55px; }
+        .theme-switch input { display:none; }
+        .slider {
+            background-color: #ccc; border-radius: 999px; cursor: pointer; position: absolute; inset: 0; display: flex; justify-content: space-between; align-items: center; padding: 0 6px;
+        }
+        .slider:before {
+            content: ''; position: absolute; left: 4px; top: 3px; width: 24px; height: 24px; border-radius: 50%; background: white; transition: .3s;
+        }
+        input:checked + .slider { background-color: var(--primary-color); }
+        input:checked + .slider:before { transform: translateX(23px); }
+
+        .hero {
+            padding: 48px 5% 36px;
+        }
+        .hero-card {
+            display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 24px; align-items: center;
+            max-width: 1200px; margin: 0 auto; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 30px; box-shadow: var(--shadow); overflow: hidden;
+        }
+        .hero-content { padding: 36px; }
+        .badge {
+            display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; background: rgba(0,149,67,0.12); color: var(--primary-color); font-weight: 700; font-size: 0.85rem; margin-bottom: 16px;
+        }
+        .hero h1 {
+            font-size: clamp(2rem, 4vw, 3.2rem); line-height: 1.15; margin-bottom: 16px;
+        }
+        .hero p { color: var(--text-muted); font-size: 1rem; margin-bottom: 24px; max-width: 620px; }
+        .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 12px 18px; border-radius: 999px; text-decoration: none; font-weight: 700; transition: transform 0.2s ease;
+        }
+        .btn:hover { transform: translateY(-2px); }
+        .btn-primary { background: linear-gradient(135deg, var(--primary-color), #00a85a); color: white; }
+        .btn-secondary { background: white; color: var(--text-color); border: 1px solid var(--border-color); }
+        [data-theme="dark"] .btn-secondary { background: rgba(255,255,255,0.05); }
+
+        .hero-visual {
+            padding: 28px; background: linear-gradient(135deg, rgba(0,149,67,0.16), rgba(251,221,9,0.16)); min-height: 100%; display: flex; flex-direction: column; justify-content: center; gap: 14px;
+        }
+        .stat-box {
+            background: rgba(255,255,255,0.75); border: 1px solid var(--border-color); border-radius: 16px; padding: 14px 16px;
+        }
+        [data-theme="dark"] .stat-box { background: rgba(255,255,255,0.06); }
+        .stat-box strong { display: block; font-size: 1.1rem; color: var(--primary-color); }
+        .features { max-width: 1200px; margin: 0 auto; padding: 8px 5% 60px; display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 16px; }
+        .feature-card { background: var(--card-bg); padding: 22px; border-radius: 20px; border: 1px solid var(--border-color); box-shadow: var(--shadow); }
+        .feature-card i { color: var(--primary-color); font-size: 1.2rem; margin-bottom: 10px; }
+        .feature-card h3 { margin-bottom: 8px; font-size: 1rem; }
+        .feature-card p { color: var(--text-muted); font-size: 0.95rem; }
+
+        @media (max-width: 900px) {
+            .hero-card { grid-template-columns: 1fr; }
+            .features { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <a href="index.html" class="logo"><i class="fa-solid fa-compass text-primary"></i> Explorateur<span>Congo</span></a>
+        <nav class="nav-links">
+            <a href="index.html">Page d'accueil</a>
+            <a href="Congo-carte.html">Carte interactive</a>
+            <a href="Congo-index-lieux.html">Index des lieux</a>
+        </nav>
+        <div class="theme-switch-wrapper">
+            <label class="theme-switch" for="checkbox">
+                <input type="checkbox" id="checkbox" />
+                <div class="slider"></div>
+            </label>
+        </div>
+    </header>
+
+    <main class="hero">
+        <div class="hero-card">
+            <div class="hero-content">
+                <div class="badge"><i class="fa-solid fa-map-location-dot"></i> Bienvenue sur Explorateur Congo Travel</div>
+                <h1>Découvrez le Congo à travers une expérience immersive et élégante.</h1>
+                <p>Plongez dans les villes, les forêts, les plages et les grands espaces naturels du pays grâce à une navigation moderne pensée pour inspirer, informer et guider chaque visiteur.</p>
+                <div class="hero-actions">
+                    <a href="Congo-carte.html" class="btn btn-primary"><i class="fa-solid fa-map"></i> Explorer la carte</a>
+                    <a href="Congo-index-lieux.html" class="btn btn-secondary"><i class="fa-solid fa-list"></i> Consulter l'index</a>
+                </div>
+            </div>
+            <div class="hero-visual">
+                <div class="stat-box">
+                    <strong>Cartes interactives</strong>
+                    <span>Repérez les lieux majeurs du territoire avec précision.</span>
+                </div>
+                <div class="stat-box">
+                    <strong>Index détaillé</strong>
+                    <span>Accédez à des fiches riches sur les villes et espaces naturels.</span>
+                </div>
+                <div class="stat-box">
+                    <strong>Voyage inspirant</strong>
+                    <span>Un parcours visuel moderne pour découvrir la richesse du Congo.</span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <section class="features">
+        <div class="feature-card">
+            <i class="fa-solid fa-location-dot"></i>
+            <h3>Navigation fluide</h3>
+            <p>Une expérience simple et claire, pensée pour guider l’utilisateur d’une section à l’autre sans effort.</p>
+        </div>
+        <div class="feature-card">
+            <i class="fa-solid fa-tree"></i>
+            <h3>Nature et patrimoine</h3>
+            <p>Découvrez les forêts, les parcs, les plages et les espaces emblématiques du pays.</p>
+        </div>
+        <div class="feature-card">
+            <i class="fa-solid fa-globe"></i>
+            <h3>Une présentation professionnelle</h3>
+            <p>Un rendu soigné, moderne et attractif pour mettre en valeur le Congo.</p>
+        </div>
+    </section>
+
+    <script>
+        const checkbox = document.getElementById('checkbox');
+        const currentTheme = localStorage.getItem('theme') || 'light';
+        if (currentTheme === 'dark') {
+            document.documentElement.setAttribute('data-theme', 'dark');
+            checkbox.checked = true;
+        }
+        checkbox.addEventListener('change', () => {
+            if (checkbox.checked) {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('theme', 'dark');
+            } else {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('theme', 'light');
+            }
+        });
+    </script>
+</body>
+</html>
